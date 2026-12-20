@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatMoney } from '../lib'
 import type { ItemStatus, OrderItem } from '../types'
+import { ProductIcon } from './ProductIcon'
 
 const statusLabels: Record<ItemStatus, string> = {
   matched: 'Подобрано',
@@ -20,49 +21,50 @@ function Item({ item }: { item: OrderItem }) {
 
   return (
     <li className={`item item--${item.status}`} id={`item-${item.id}`}>
-      <span className="item__number">
-        <span className="sr-only">Позиция </span>
-        {item.id}
-      </span>
+      <ProductIcon name={item.clientName} />
 
-      <div className="item__request">
-        <p className="label">Вы просили</p>
-        <p className="name">{item.clientName}</p>
-        <p className="muted">
-          {item.quantity} {item.unit}
-        </p>
-      </div>
-
-      <div className="item__offer">
-        <p className="label">
-          {matched ? 'Мы предлагаем' : 'Предложение'}
-          <span className={`badge badge--${item.status}`}>{statusLabels[item.status]}</span>
+      <div className="item__info">
+        {matched && <p className="name">{item.supplierName}</p>}
+        <p className={matched ? 'request' : 'name'}>
+          <span>
+            {item.id}. {matched ? 'В вашей заявке' : 'Вы просили'}:
+          </span>{' '}
+          {item.clientName}
         </p>
         {item.status === 'matched' ? (
-          <>
-            <p className="name">{item.supplierName}</p>
-            <p className="muted">Артикул {item.supplierSku}</p>
-            <p className="muted">
-              Отгрузка: {item.shippingEta ?? 'срок уточняется'}
-            </p>
-          </>
+          <p className="muted">Артикул {item.supplierSku}</p>
         ) : (
           <p className="muted">{emptyOffer[item.status]}</p>
         )}
+        <span className={`badge badge--${item.status}`}>{statusLabels[item.status]}</span>
       </div>
 
-      <dl className="item__money">
-        <div>
-          <dt>Цена за {item.unit.replace(/\.$/, '')}</dt>
-          <dd>{item.unitPriceKopecks === null ? 'не определена' : formatMoney(item.unitPriceKopecks)}</dd>
-        </div>
-        <div className="item__sum">
-          <dt>Сумма</dt>
-          <dd>{item.lineTotalKopecks === null ? 'не в итоге' : formatMoney(item.lineTotalKopecks)}</dd>
-        </div>
-      </dl>
+      <div className="item__money">
+        <p className="item__sum">
+          {item.lineTotalKopecks === null ? 'Не в итоге' : formatMoney(item.lineTotalKopecks)}
+        </p>
+        <p className="muted">
+          {item.quantity} {item.unit}
+          {item.unitPriceKopecks === null ? ' · цена не определена' : ` × ${formatMoney(item.unitPriceKopecks)}`}
+        </p>
+      </div>
     </li>
   )
+}
+
+/** Позиции группируются по сроку отгрузки, как доставки в интернет-магазине. */
+function groupByShipping(items: OrderItem[]) {
+  const groups = new Map<string, OrderItem[]>()
+  for (const item of items) {
+    const title =
+      item.status !== 'matched'
+        ? 'Пока без предложения'
+        : item.shippingEta
+          ? `Отгрузка: ${item.shippingEta}`
+          : 'Срок отгрузки уточняется'
+    groups.set(title, [...(groups.get(title) ?? []), item])
+  }
+  return [...groups]
 }
 
 export function Items({ items }: { items: OrderItem[] }) {
@@ -72,11 +74,11 @@ export function Items({ items }: { items: OrderItem[] }) {
   const visible = onlyOpen && showFilter ? open : items
 
   return (
-    <section aria-labelledby="items-title">
+    <section className="goods" aria-labelledby="items-title">
       <div className="section-head">
         <h2 id="items-title">Товары в заявке</h2>
         {showFilter && (
-          <div className="filter" role="group" aria-label="Фильтр позиций">
+          <div className="chips" role="group" aria-label="Фильтр позиций">
             <button type="button" aria-pressed={!onlyOpen} onClick={() => setOnlyOpen(false)}>
               Все {items.length}
             </button>
@@ -86,11 +88,17 @@ export function Items({ items }: { items: OrderItem[] }) {
           </div>
         )}
       </div>
-      <ol className="items">
-        {visible.map((item) => (
-          <Item key={item.id} item={item} />
-        ))}
-      </ol>
+
+      {groupByShipping(visible).map(([title, group]) => (
+        <div className="card group" key={title}>
+          <h3>{title}</h3>
+          <ul>
+            {group.map((item) => (
+              <Item key={item.id} item={item} />
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   )
 }

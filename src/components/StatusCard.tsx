@@ -1,9 +1,9 @@
 import type { Payment, Scenario, Stage } from '../scenarios'
 
-const stages: { id: Stage; title: string; hint: string }[] = [
-  { id: 'accepted', title: 'Заявка принята', hint: 'Список товаров у нас' },
-  { id: 'matching', title: 'Подбор товаров', hint: 'Ищем у поставщиков' },
-  { id: 'offer', title: 'Предложение готово', hint: 'Окончательные цены и счёт' },
+const stages: { id: Stage; title: string }[] = [
+  { id: 'accepted', title: 'Заявка принята' },
+  { id: 'matching', title: 'Подбор товаров' },
+  { id: 'offer', title: 'Предложение готово' },
 ]
 
 export const paymentLabels: Record<Payment, string> = {
@@ -18,17 +18,9 @@ export function StatusCard({ scenario }: { scenario: Scenario }) {
 
   return (
     <section className="card status" aria-labelledby="status-title">
-      <p className="eyebrow">Что происходит сейчас</p>
       <h2 id="status-title">{scenario.title}</h2>
-      <p className="lead">{scenario.now}</p>
+      <p className="muted">{scenario.now}</p>
 
-      <div className={scenario.action ? 'action action--required' : 'action'}>
-        <strong>{scenario.action ? 'Нужно ваше действие' : 'От вас ничего не требуется'}</strong>
-        {scenario.action && <span>{scenario.action}</span>}
-        {scenario.id === 'question' && <a href="#question">Перейти к вопросу</a>}
-      </div>
-
-      <h3 className="sr-only">Этапы обработки заявки</h3>
       <ol className="steps">
         {stages.map((stage, index) => {
           // Последний этап считается пройденным, когда предложение уже готово.
@@ -36,35 +28,26 @@ export function StatusCard({ scenario }: { scenario: Scenario }) {
           const state = done ? 'done' : index === current ? 'current' : 'todo'
           return (
             <li key={stage.id} className={`step step--${state}`} aria-current={state === 'current' ? 'step' : undefined}>
-              <span className="step__mark" aria-hidden="true">
+              <span className="step__dot" aria-hidden="true">
                 {done ? '✓' : index + 1}
               </span>
-              <span>
-                <b>{stage.title}</b>
-                <small>
-                  {stage.hint}
-                  <span className="sr-only">
-                    {state === 'done' ? ' — пройдено' : state === 'current' ? ' — сейчас' : ' — впереди'}
-                  </span>
-                </small>
+              {stage.title}
+              <span className="sr-only">
+                {state === 'done' ? ' — пройдено' : state === 'current' ? ' — сейчас' : ' — впереди'}
               </span>
             </li>
           )
         })}
       </ol>
 
-      <dl className="facts">
-        <div>
-          <dt>Что дальше</dt>
-          <dd>{scenario.next}</dd>
-        </div>
-        <div>
-          <dt>Оплата</dt>
-          <dd>
-            <span className={`badge badge--${scenario.payment}`}>{paymentLabels[scenario.payment]}</span>
-          </dd>
-        </div>
-      </dl>
+      <div className={scenario.action ? 'action action--required' : 'action'}>
+        <strong>{scenario.action ? 'Нужно ваше действие' : 'От вас ничего не требуется'}</strong>
+        {scenario.action && <span>{scenario.action}</span>}
+        {scenario.id === 'question' && <a href="#question">Перейти к вопросу</a>}
+      </div>
+      <p className="next">
+        <b>Что дальше:</b> {scenario.next}
+      </p>
     </section>
   )
 }

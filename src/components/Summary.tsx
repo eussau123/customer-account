@@ -1,6 +1,7 @@
 import { formatMoney, summarize } from '../lib'
 import type { Scenario } from '../scenarios'
 import type { Order, OrderItem } from '../types'
+import { paymentLabels } from './StatusCard'
 
 interface Props {
   order: Order
@@ -8,10 +9,25 @@ interface Props {
   items: OrderItem[]
 }
 
+const invoiceHref = (order: Order) => import.meta.env.BASE_URL + order.invoice.url.replace(/^\//, '')
+
+function InvoiceButton({ order, scenario }: { order: Order; scenario: Scenario }) {
+  return scenario.invoiceAvailable ? (
+    <a className="button" href={invoiceHref(order)} download={`${order.invoice.number}.pdf`}>
+      Скачать счёт (PDF)
+    </a>
+  ) : (
+    <button className="button" type="button" disabled>
+      Счёт пока не готов
+    </button>
+  )
+}
+
 export function Summary({ order, scenario, items }: Props) {
   const { totalKopecks, pricedCount, totalCount, unpriced } = summarize(items)
   const unpricedIds = unpriced.map((i) => i.id)
-  const invoiceHref = import.meta.env.BASE_URL + order.invoice.url.replace(/^\//, '')
+  const total = pricedCount ? formatMoney(totalKopecks) : 'Пока не рассчитан'
+  const totalLabel = scenario.totalIsFinal ? 'Итого по счёту' : 'Предварительный итог'
 
   let note: string
   if (pricedCount === 0) {
@@ -29,34 +45,43 @@ export function Summary({ order, scenario, items }: Props) {
   }
 
   return (
-    <section className="card summary" aria-labelledby="summary-title">
-      <p className="eyebrow" id="summary-title">
-        {scenario.totalIsFinal ? 'Итого по счёту' : 'Предварительный итог'}
-      </p>
-      <p className="total">{pricedCount ? formatMoney(totalKopecks) : 'Пока не рассчитан'}</p>
-      <p className="summary__count">
-        Оценено {pricedCount} из {totalCount} позиций
-      </p>
-      <progress value={pricedCount} max={totalCount} aria-label="Оценено позиций" />
-      <p className={scenario.totalIsFinal ? 'note' : 'note note--warn'}>{note}</p>
+    <>
+      <section className="card summary" aria-labelledby="summary-title">
+        <InvoiceButton order={order} scenario={scenario} />
+        <p className="muted">
+          {scenario.invoiceAvailable
+            ? `Счёт ${order.invoice.number} на ${pricedCount} позиций. ${order.invoice.note}`
+            : 'Кнопка заработает, когда мы выставим счёт.'}
+        </p>
+        <dl>
+          <div>
+            <dt>Оценено позиций</dt>
+            <dd>
+              {pricedCount} из {totalCount}
+            </dd>
+          </div>
+          <div>
+            <dt>Оплата</dt>
+            <dd>
+              <span className={`badge badge--${scenario.payment}`}>{paymentLabels[scenario.payment]}</span>
+            </dd>
+          </div>
+          <div className="summary__total">
+            <dt id="summary-title">{totalLabel}</dt>
+            <dd>{total}</dd>
+          </div>
+        </dl>
+        <p className={scenario.totalIsFinal ? 'note' : 'note note--warn'}>{note}</p>
+      </section>
 
-      {scenario.invoiceAvailable ? (
-        <>
-          <a className="button" href={invoiceHref} download={`${order.invoice.number}.pdf`}>
-            Скачать счёт (PDF)
-          </a>
-          <p className="muted">
-            Счёт {order.invoice.number} на {pricedCount} позиций. {order.invoice.note}
-          </p>
-        </>
-      ) : (
-        <>
-          <button className="button" type="button" disabled>
-            Счёт пока не готов
-          </button>
-          <p className="muted">Кнопка заработает, когда мы выставим счёт.</p>
-        </>
-      )}
-    </section>
+      {/* Панель для телефона: сумма и счёт всегда под рукой. */}
+      <div className="bottombar">
+        <p>
+          <small>{totalLabel}</small>
+          <b>{pricedCount ? total : '—'}</b>
+        </p>
+        <InvoiceButton order={order} scenario={scenario} />
+      </div>
+    </>
   )
 }

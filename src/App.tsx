@@ -33,36 +33,39 @@ export default function App() {
 
   return (
     <>
-      <aside className="demo" aria-label="Демонстрация состояний">
-        <div className="page demo__inner">
-          <label htmlFor="demo-state">
-            <b>Демо:</b> состояние заявки
-          </label>
-          <select id="demo-state" value={scenarioId} onChange={(e) => select(e.target.value as ScenarioId)}>
-            {scenarios.map((s, index) => (
-              <option key={s.id} value={s.id}>
-                {index + 1}. {s.demoLabel}
-              </option>
-            ))}
-          </select>
+      <header className="topbar">
+        <div className="page topbar__inner">
+          <span className="brand">Кабинет покупателя</span>
+          <span className="company">{payer.name}</span>
+        </div>
+      </header>
+
+      <aside className="page demo" aria-label="Демонстрация состояний">
+        <p>Демо для проверки: выберите состояние заявки</p>
+        <div className="chips">
+          {scenarios.map((s) => (
+            <button key={s.id} type="button" aria-pressed={s.id === scenarioId} onClick={() => select(s.id)}>
+              {s.demoLabel}
+            </button>
+          ))}
         </div>
       </aside>
 
-      <header className="page header">
-        <p className="muted">Кабинет покупателя · {payer.name}</p>
-        <h1>Заявка №{order.number}</h1>
-      </header>
-
       <main className="page">
-        <div className="top">
-          <StatusCard scenario={scenario} />
-          <Summary order={order} scenario={scenario} items={items} />
-        </div>
+        <h1>Заявка №{order.number}</h1>
 
-        {scenarioId === 'question' && <Question onContinue={() => select('partial')} />}
+        <div className="layout">
+          <div className="side">
+            <Summary order={order} scenario={scenario} items={items} />
+          </div>
 
-        {/* key сбрасывает фильтр позиций при смене состояния */}
-        <Items key={scenarioId} items={items} />
+          <div className="feed">
+            <StatusCard scenario={scenario} />
+
+            {scenarioId === 'question' && <Question onContinue={() => select('partial')} />}
+
+            {/* key сбрасывает фильтр позиций при смене состояния */}
+            <Items key={scenarioId} items={items} />
 
         <section className="card payer" aria-labelledby="payer-title">
           <h2 id="payer-title">Покупатель и плательщик</h2>
@@ -90,6 +93,8 @@ export default function App() {
           </dl>
           <p className="muted">{payer.note}</p>
         </section>
+          </div>
+        </div>
       </main>
     </>
   )
